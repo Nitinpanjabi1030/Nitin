@@ -70,6 +70,11 @@
       cursor: pointer;
     }
 
+    .music-status {
+      color: var(--burgundy-deep);
+      font-size: 0.65rem;
+    }
+
     .container {
       max-width: 540px;
       margin: 0 auto;
@@ -422,6 +427,7 @@
 <body>
   <div class="music-bar" role="region" aria-label="Background Music">
     <button type="button" class="music-btn" id="toggle-music-btn">Play</button>
+    <span class="music-status" id="music-status" role="status" aria-live="polite"></span>
   </div>
 
   <audio id="bg-audio" loop preload="metadata">
@@ -639,16 +645,30 @@
   <script>
     const audioEl = document.getElementById('bg-audio');
     const toggleBtn = document.getElementById('toggle-music-btn');
+    const musicStatus = document.getElementById('music-status');
     let isPlaying = false;
 
+    function reportMusicError(error) {
+      isPlaying = false;
+      toggleBtn.textContent = 'Play';
+      musicStatus.textContent = 'Music unavailable. Tap Play to retry.';
+      console.error('Background music playback failed:', error);
+    }
+
     async function playMusic() {
-      isPlaying = true;
-      toggleBtn.textContent = 'Pause';
       try {
         await audioEl.play();
-      } catch (_) {
+        isPlaying = true;
+        toggleBtn.textContent = 'Pause';
+        musicStatus.textContent = '';
+      } catch (error) {
+        reportMusicError(error);
       }
     }
+
+    audioEl.addEventListener('error', () => {
+      reportMusicError(new Error(`Audio load failed (media error ${audioEl.error?.code ?? 'unknown'}).`));
+    });
 
     function pauseMusic() {
       isPlaying = false;
